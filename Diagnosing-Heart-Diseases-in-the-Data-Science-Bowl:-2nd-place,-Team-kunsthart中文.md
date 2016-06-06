@@ -1,7 +1,6 @@
-心脏病检测
-http://blog.kaggle.com/2016/04/13/diagnosing-heart-diseases-with-deep-neural-networks-2nd-place-ira-korshunova/
+[心脏病检测](http://blog.kaggle.com/2016/04/13/diagnosing-heart-diseases-with-deep-neural-networks-2nd-place-ira-korshunova/)
 
-Introduction
+###Introduction
 
 数据为DiCOM文件
 该DICOM文件也包含了一堆的元数据。一些元数据字段，像PixelSpacing和ImageOrientation是绝对值得我们珍惜。上述元数据还指定患者的年龄和性别。
@@ -11,17 +10,17 @@ Introduction
 2、数据不一致，对于某些病人并不提供4Ch 切片，一些病人的MRI视频少于30帧，一些病人的SAX切片拍摄的位置和方向怪异
 以下是数据图：
 sax_9
-
+![](http://blog.kaggle.com/wp-content/uploads/2016/04/213sax_9.gif)
 2ch
-
+![](http://blog.kaggle.com/wp-content/uploads/2016/04/213_ch2.gif)
 4ch
+![](http://blog.kaggle.com/wp-content/uploads/2016/04/213_ch4.gif)
 
-
-评估
+###评估
 
 对于给定的病人数据，需要输出体积的累计和a cumulative distribution function over the volume
-解决办法
 
+解决办法
 传统的图像处理办法（在切片中找ROI 区域）结合卷积神经网络（将提取的图片映射为预测体积），通过限制模型以预定义的方式结合不同数据源来克服过拟合，我们没有任何的手工标记
 Pre-processing and data augmentation
 预处理和图像增强
@@ -31,9 +30,10 @@ Pre-processing and data augmentation
 3、数据增强
 4、contrast normalization
 为了找到正确的缩放因子zooming factor，我们利用了的PixelSpacing元数据字段，它指定图像分辨率。
+
 Detecting the Region Of Interest through image segmentation techniques
 通过图像分割技术检测ROI区域
-
+![](http://blog.kaggle.com/wp-content/uploads/2016/04/roi.png)
 使用传统的计算机视觉技术查找SAX片中的左心室。对于每个患者，是通过结合所有SAX切片所提供的信息来检测ROI的中心和宽度
 每一个切片序列包含一个心跳，可以使用傅里叶分析来提取包含对应的心跳频率的最大活性的图片（use Fourier analyses to extract an image that captures the maximal activity at the corresponding heartbeat frequency）
 得到傅里叶图片以后，我们通过结合霍夫圆变换与在所有的SAX切片的基于内核的定制多数表决方法（a custom kernel-based majority voting approach）提取左心室的中心。首先，对于每个傅立叶变换后的图，找到半径范围内的N个最高霍夫圆的得分，对于所有这些得分，保留M个最高分，N,M和半径范围都是对ROI检测的鲁棒性影响很大的元参数，需要手动优化。第三幅图显示了某副切片的M个最佳圆
@@ -48,19 +48,19 @@ Detecting the Region Of Interest through image segmentation techniques
 
 第二种增强的方法是对根据时间轴对图像进行位移，收缩往往在序列开始的地方就被发现，当然，并非总是如此，通过在时间轴上旋转图片张量，使模型对数据集的这种噪声更加稳健，同时，对我们数据提供更多的增强。
 
-
-Network architectures网络架构
-基础模型是VGG-16.当然我们对其进行或大或小的架构上的改变
+###Network architectures网络架构
+基础模型是[VGG-16](http://www.robots.ox.ac.uk/%7Evgg/research/very_deep/).当然我们对其进行或大或小的架构上的改变
 我们实验了四种模型single slice models, patient models, 2Ch models and 4Ch models.
 Single slice models
 单片模型是采取单一SAX切片作为输入，并尝试从其中直接预测出收缩和舒张体积。30帧作为30个不同的输入输入网络。收缩和舒张网络共享卷积层，但隐藏(dense)层是分离的。网络的输出可以是一个600-方式SOFTMAX（输入累积和），或高斯的标准偏差和均值（随后通过计算高斯CDF的层）。
  尽管，这个模型要预测一个适合的volume，信息量还太少，但是它们对TTA时间测试增强非常有利，TTA时，此模型输入不同增强方式的切片，输出每一个患者切片和增强的平均，尽管这种聚合SAX切片方式是不太理想的，但是被证明对SAX切片的相当定位是非常健壮的，并适用于所有患者。
 我们最好的单片模式模型达到了0.0157的局部验证分数，这对于公共排行榜评分是非常可信的预测了，模型的架构如下
+![](http://blog.kaggle.com/wp-content/uploads/2016/04/model_ss.jpg)
+![](http://blog.kaggle.com/wp-content/uploads/2016/04/model_ss_annot.jpg)
 
 2Ch and 4Ch models
 这两个模型对比单SAX切片模型来说对心脏的左心室有一个更全局视图。2ch的模型同样也有适用于每一位患者的优点。不是每个病人都有4声道片。
 我们同样使用VGG架构，这些车型。单独来看，他们取得了类似的验证分数（0.0156），正如通过平均多个SAX切片模型来实现的分数一样。通过单片，2CH和4通道模型，我们能够达到的分数0.0131公共leaderboard。
-
 
 Patient models
 患者模型是通过所有的切片（最多25）来预测的，我们第一步试图使用类似VGG模型单片网络来单独处理每一个切片，接着将结果有序的传入overarchingRNN，但是这模型确过度拟合，我们对这个问题的解决办法是合并多个多个切片的预测结果，我们利用了截头锥近似（truncated cone approximation.设计了一个包含心脏连续横截面的层。
@@ -73,39 +73,26 @@ hi,i+1  为切片之间的距离，总体积为 V=∑iVi
 SAX切片的顺序和它们之间的距离是通过SliceLocation的元数据字段得到的，但这个字段对于找切片之间的距离却是不太可靠的，SliceThickness.也是一样的，我们找到两个距离最远的两个切片，在它们之间画了一条线，然后把其他切片放入这条线中，通过这种方式，预测两个切片之间的距离。
 
 我们最好单片模型用达到局部验证分数0.0105，这不再是是一个相对好的预测了，因为我们本地验证集与公共leaderboard比异常值较少，模型有如下结构
-
-
-
-
+![](http://blog.kaggle.com/wp-content/uploads/2016/04/model.jpg)
+![](http://blog.kaggle.com/wp-content/uploads/2016/04/model_annot.jpg)
 
 第一个维度是批量的大小，例如患者的数量，第二个维度是切片的维度，如果一个患者有较少的切片，我们在体积预测时补齐输入，省略多余的切片。
-
 通常情况下，我们并没有重头开始训练模型，我们发现用单机切片模型初始化病人模型能够减少过拟合，并且很大程度降低了病人模型的训练时间。
-
 上面提到的模型是我们最好的模型，为了丰富的我们的模型，我们尝试了以下
-
 1、分开处理每一帧，以及在网络中采取的最小和最大在一些点来计算收缩和舒张
-
 2、共享收缩和舒张网络之间的dense
-
 3、使用discs来近似体积，而不是截锥头\4、循环滚动层
-
 5、eaky RELUs
 6、maxout units
 病人模型的一个缺点是这些模型假设SAX切片很好的range from one end of the heart to the other.
 患者少于5张得情况很少，但是很难自动检测其他的异常值，例如如下，图片有某些错误，或者ROI算法失效。
+![](http://blog.kaggle.com/wp-content/uploads/2016/04/561sax_12.gif)
+![](http://blog.kaggle.com/wp-content/uploads/2016/04/561_ch2.gif)
 
-
-
-
-
-Training and ensembling
+###Training and ensembling
 Error function.比赛开始的时候，我们实验了各种错误函数，但是我们发现直接优化CRPS效果最好。
-
 Training algorithm.为了训练模型参数，我们应该了Adam更新法则
-
 Initialization.初始化，我们正交初始化所有过滤器和dense层，偏差设为小的正值使模型在开始优化时底层就能有多的梯度，在高斯输出层，我们为mu 和sigmu初始化偏差，这样未训练过的模型在初始化预测时就能进入一个较合理的结果。
-
 Regularization，因为我们的病人数较少，因为需要开了正则化以防止过度拟合，我们主要的增强数据，适当添加一些dropout.
 
 Validation
@@ -129,20 +116,20 @@ Ensembling and dealing with outliers
 3、以类似的方式结合2CH,4CH和切片模型，这个整合模型对异常值健壮，但只含有较少的准确模型
 4、我们通过找两个整合模型差异最大的患者来发现异常值，我们通过CRPS来含量差异，对于某个患者CRPS超过一个确定的阈值，我们就认为它是一个异常值，阈值设为0.02.
 5、我们重新训练第一个整合模型的权重，但是从验证集中删除了异常值，我们利用这个整合模型来预测大多数的患者，但是对于异常值选择健壮模型。
-利用上面的方法，我们在测试集中发现了三个异常值，仔细检查发现，对于这三个异常值，要么我们的 ROI失效，要不SAX切片没有很好穿过心脏分布，所有的整合模型得到一个类似的公共leaderboard分数。
+利用上面的方法，我们在测试集中发现了三个异常值，仔细检查发现，对于这三个异常值，要么我们的 ROI失效，要不SAX切片没有很好穿过心脏分布，所有的整合模型得到一个类似的公共leaderboard分数.
+
 Second round submissions
 第二轮提交
 对于第二轮比赛，我们允许在新的标注数据上重新训练我们的模型（新增200个患者），也会允许准备两份总结，当然，在一个礼拜里我们不可能重头训练所有的模型，因此我们选择了重新训练了我们最好的44个模型。
 对于第一份提交的，我们分出了一个新的验证集，使用我们的第一个整合策略。
 第二份，我们在整个训练集上训练我们的模型（没有验证集），并使用第二种整合策略，因为我们没有验证集来优化整合模型的权重，我们通过训练一个在验证集上训练过的模型来计算权重，然后转移权重。
-Software and hardware
+###Software and hardware
 硬件和软件
-﻿
 我们用Lasagne，Python，numpy和Theano来实现我们的解决方案，组合cuDNN库。我们还使用PyCUDA几个自定义内核。我们利用了scikit图像用于预处理和增强。
 
 我们用NVIDIA GPU来训练我们的模型，其中包括GTX TITAN X，GTX 980，GTX 680和Tesla K40。我们要感谢弗雷德里克·戈丁和埃利亚斯Vansteenkiste借给我们在上周比赛的一些额外的GPU。
 
-Conclusion
+###Conclusion
 结论
 在这次比赛中，我们尝试了不同的方式来预处理数据和整合来自不同数据源的数据，因而，我们学到了很多。然而，我们认为，仍然有改进的余地。例如，我们观察到，大部分我们的错误，都发生在某些特定的患者身上，包括ROI检测失效的，事后看来，手工标注训练数据和训练网络做ROI提取将是一个更好的办法，但我们想尽可能少的做一些手工劳动。最终减少标记数据的时间。
 
