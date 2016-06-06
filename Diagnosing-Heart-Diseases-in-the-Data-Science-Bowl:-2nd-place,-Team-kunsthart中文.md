@@ -10,10 +10,13 @@
 2、数据不一致，对于某些病人并不提供4Ch 切片，一些病人的MRI视频少于30帧，一些病人的SAX切片拍摄的位置和方向怪异
 以下是数据图：
 sax_9
+
 ![](http://blog.kaggle.com/wp-content/uploads/2016/04/213sax_9.gif)
 2ch
+
 ![](http://blog.kaggle.com/wp-content/uploads/2016/04/213_ch2.gif)
 4ch
+
 ![](http://blog.kaggle.com/wp-content/uploads/2016/04/213_ch4.gif)
 
 ###评估
@@ -81,14 +84,20 @@ SAX切片的顺序和它们之间的距离是通过SliceLocation的元数据字�
 上面提到的模型是我们最好的模型，为了丰富的我们的模型，我们尝试了以下
 1、分开处理每一帧，以及在网络中采取的最小和最大在一些点来计算收缩和舒张
 2、共享收缩和舒张网络之间的dense
-3、使用discs来近似体积，而不是截锥头\4、循环滚动层
+3、使用discs来近似体积，而不是截锥头
+4、[循环滚动层](http://benanne.github.io/2015/03/17/plankton.html#rolling-feature-maps)
 5、eaky RELUs
-6、maxout units
+6、[maxout units](http://arxiv.org/pdf/1302.4389.pdf)
 病人模型的一个缺点是这些模型假设SAX切片很好的range from one end of the heart to the other.
 患者少于5张得情况很少，但是很难自动检测其他的异常值，例如如下，图片有某些错误，或者ROI算法失效。
 ![](http://blog.kaggle.com/wp-content/uploads/2016/04/561sax_12.gif)
+![](http://blog.kaggle.com/wp-content/uploads/2016/04/561sax_12.gif)
+![](http://blog.kaggle.com/wp-content/uploads/2016/04/561sax_17.gif)
+![](http://blog.kaggle.com/wp-content/uploads/2016/04/561sax_36.gif)
+![](http://blog.kaggle.com/wp-content/uploads/2016/04/561sax_37.gif)
+![](http://blog.kaggle.com/wp-content/uploads/2016/04/561sax_41.gif)
 ![](http://blog.kaggle.com/wp-content/uploads/2016/04/561_ch2.gif)
-
+![](http://blog.kaggle.com/wp-content/uploads/2016/04/561_ch4.gif)
 ###Training and ensembling
 Error function.比赛开始的时候，我们实验了各种错误函数，但是我们发现直接优化CRPS效果最好。
 Training algorithm.为了训练模型参数，我们应该了Adam更新法则
